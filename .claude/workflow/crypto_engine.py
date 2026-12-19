@@ -118,14 +118,16 @@ def fifo_ledger(fills):
         sym = f["sym"]
         if f["side"] == "buy":
             recv = f["qty"] * (1 - FEE)
-            lots.setdefault(sym, []).append({"qty": recv, "unit": f["qty"] * f["price"] / recv, "at": f["at"]})
+            lots.setdefault(sym, []).append({"qty": recv, "qty0": recv, "unit": f["qty"] * f["price"] / recv,
+                                             "buy_fee": f["qty"] * f["price"] * FEE, "at": f["at"]})
             continue
-        left, cost, sold = f["qty"], 0.0, 0.0
+        left, cost, sold, buy_fee_used = f["qty"], 0.0, 0.0, 0.0
         for lot in lots.get(sym, []):
             if left <= 1e-12:
                 break
             take = min(lot["qty"], left)
             cost += take * lot["unit"]
+            buy_fee_used += lot["buy_fee"] * take / lot["qty0"]
             lot["qty"] -= take
             left -= take
             sold += take
@@ -137,6 +139,7 @@ def fifo_ledger(fills):
         net = proceeds - fee - cost
         closed.append({"order_id": f["id"], "cid": f["cid"], "sym": sym, "qty": round(sold, 8),
                        "entry_cost": round(cost, 4), "proceeds": round(proceeds, 4), "fee": round(fee, 4),
+                       "buy_fee": round(buy_fee_used, 4), "total_fees": round(fee + buy_fee_used, 4),
                        "net": round(net, 4), "at": f["at"], "managed": f["managed"]})
     open_lots = {s: [dict(l) for l in v] for s, v in lots.items() if v}
     buy_fees = sum(f["qty"] * f["price"] * FEE for f in fills if f["side"] == "buy")
@@ -150,7 +153,9 @@ def stats(closed):
     return {"round_trips": len(closed), "wins": len(wins), "losses": len(losses),
             "win_rate_pct": round(100.0 * len(wins) / len(closed), 1) if closed else None,
             "realized_net_usd": round(sum(c["net"] for c in closed), 2),
-            "fees_usd": round(sum(c["fee"] for c in closed), 2),
+            "fees_usd": round(sum(c["total_fees"] for c in closed), 2),
+            "fees_sell_side_usd": round(sum(c["fee"] for c in closed), 2),
+            "fees_buy_side_usd": round(sum(c["buy_fee"] for c in closed), 2),
             "profit_factor": round(gw / gl, 2) if gl > 0 else None}
 
 

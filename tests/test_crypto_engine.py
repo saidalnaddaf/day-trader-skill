@@ -87,6 +87,14 @@ class Exits(unittest.TestCase):
         rep = run(managed_entry_orders(), pos(0.002), quotes={"BTC/USD": 47400.0})
         self.assertEqual([a for a in rep["actions"] if a["kind"] == "take_profit"], [])
 
+    def test_buy_side_fee_is_attributed_to_the_round_trip(self):
+        orders = [ord_("e1", ENTRY_CID, "buy", 0.002, 47200.0, at="2026-12-19T09:00:00Z"),
+                  ord_("s1", STOP_CID, "sell", 0.002, 46990.0, at="2026-12-19T09:30:00Z")]
+        t = run(orders, [])["closed_trades"][0]
+        self.assertAlmostEqual(t["buy_fee"], 0.002 * 47200.0 * E.FEE, places=4)
+        self.assertAlmostEqual(t["fee"], 0.002 * (1 - E.FEE) * 46990.0 * E.FEE, places=4)
+        self.assertAlmostEqual(t["total_fees"], t["fee"] + t["buy_fee"], places=4)
+
     def test_stop_filled_closes_trade_in_history(self):
         orders = [ord_("e1", ENTRY_CID, "buy", 0.002, 47200.0, at="2026-12-19T09:00:00Z"),
                   ord_("s1", STOP_CID, "sell", 0.002, 46990.0, at="2026-12-19T09:30:00Z")]
