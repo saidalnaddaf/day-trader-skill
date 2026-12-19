@@ -46,11 +46,11 @@ class Sizing(unittest.TestCase):
 
     def test_daily_room_shrinks_size(self):
         full, _ = CP.size_position(47000, 46800, CFG)
-        half, _ = CP.size_position(47000, 46800, CFG, risk_open=1.5)
+        half, _ = CP.size_position(47000, 46800, CFG, risk_open=4.6)
         self.assertLess(half, full)
 
     def test_no_daily_room_means_no_trade(self):
-        qty, _ = CP.size_position(47000, 46800, CFG, risk_open=2.0)
+        qty, _ = CP.size_position(47000, 46800, CFG, risk_open=5.0)
         self.assertEqual(qty, 0.0)
 
     def test_eth_sized_in_fractions(self):
@@ -89,17 +89,17 @@ class RiskCheck(unittest.TestCase):
 
     def test_daily_loss_already_hit_blocks(self):
         o = order()
-        why = CP.check_order(o, CFG, state(realized_net_today=-2.0), {CP.client_id(o): "yes"})
+        why = CP.check_order(o, CFG, state(realized_net_today=-5.0), {CP.client_id(o): "yes"})
         self.assertTrue(any("already reached" in r for r in why))
 
     def test_daily_use_counts_open_risk_and_today_losses(self):
         o = order()  # about $1 planned loss
-        why = CP.check_order(o, CFG, state(realized_net_today=-1.5), {CP.client_id(o): "yes"})
+        why = CP.check_order(o, CFG, state(realized_net_today=-4.5), {CP.client_id(o): "yes"})
         self.assertTrue(any("daily loss use" in r for r in why))
 
     def test_max_trades_per_day_blocks(self):
         o = order()
-        why = CP.check_order(o, CFG, state(trades_today=3), {CP.client_id(o): "yes"})
+        why = CP.check_order(o, CFG, state(trades_today=10), {CP.client_id(o): "yes"})
         self.assertTrue(any("max trades" in r for r in why))
 
     def test_halt_blocks(self):

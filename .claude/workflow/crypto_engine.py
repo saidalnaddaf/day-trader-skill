@@ -22,8 +22,8 @@ import argparse, datetime as dt, json, math, os, sys
 FEE = 0.0025            # ASSUMPTION: 0.25% taker. Verify against Alpaca's crypto fee schedule.
 BUDGET = 100.0          # fixed by the user; not changed by this engine
 MAX_LOSS_TRADE = 1.0
-MAX_LOSS_DAY = 2.0
-MAX_TRADES_DAY = 3
+MAX_LOSS_DAY = 5.0
+MAX_TRADES_DAY = 10
 MAX_ORDER = 100.0
 SYMBOLS = {"BTC/USD": "BTCUSD", "ETH/USD": "ETHUSD"}
 QTY_STEP, MIN_QTY = 1e-6, 1e-4

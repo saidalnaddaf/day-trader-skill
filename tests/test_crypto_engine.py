@@ -154,14 +154,26 @@ class Entries(unittest.TestCase):
         self.assertEqual(rep["actions"], [])
 
     def test_max_trades_per_day_blocks_entry(self):
-        today = "2026-12-19T0%d:00:00Z"
-        orders = [ord_("t%d" % i, "cpe_BTCUSD_4600000_4700000_20261219%02d00" % i, "buy", 0.001, 46000.0,
-                       at=today % i) for i in range(1, 4)]
-        orders += [ord_("u%d" % i, "cps_BTCUSD_4600000_4700000_20261219%02d00" % i, "sell", 0.001, 46100.0,
-                        at=today % (i + 4 if i < 4 else 8)) for i in range(1, 4)]
+        orders = []
+        for i in range(1, E.MAX_TRADES_DAY + 1):
+            t_buy = "2026-12-19T%02d:00:00Z" % i
+            t_sell = "2026-12-19T%02d:30:00Z" % i
+            orders.append(ord_("t%d" % i, "cpe_BTCUSD_4600000_4700000_20261219%02d00" % i, "buy", 0.001, 46000.0, at=t_buy))
+            orders.append(ord_("u%d" % i, "cps_BTCUSD_4600000_4700000_20261219%02d00" % i, "sell", 0.001, 46100.0, at=t_sell))
         rep = run(orders, [], bars=bars_breakout())
         self.assertEqual([a for a in rep["actions"] if a["kind"] == "enter"], [])
         self.assertIn("max trades per day reached", rep["reasons"])
+
+    def test_ninth_trade_of_ten_is_still_allowed(self):
+        orders = []
+        for i in range(1, E.MAX_TRADES_DAY):
+            orders.append(ord_("t%d" % i, "cpe_BTCUSD_4600000_4700000_20261219%02d00" % i, "buy", 0.001, 46000.0,
+                               at="2026-12-19T%02d:00:00Z" % i))
+            orders.append(ord_("u%d" % i, "cps_BTCUSD_4600000_4700000_20261219%02d00" % i, "sell", 0.001, 46100.0,
+                               at="2026-12-19T%02d:30:00Z" % i))
+        rep = run(orders, [], bars=bars_breakout(), now=dt.datetime(2026, 12, 19, 11, 0, tzinfo=dt.timezone.utc))
+        self.assertEqual(rep["daily"]["trades_today"], E.MAX_TRADES_DAY - 1)
+        self.assertEqual(len([a for a in rep["actions"] if a["kind"] == "enter"]), 1)
 
     def test_daily_loss_limit_blocks_entry(self):
         orders = [ord_("e1", ENTRY_CID, "buy", 0.02, 47000.0, at="2026-12-19T08:00:00Z"),

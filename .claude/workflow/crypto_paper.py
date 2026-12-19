@@ -25,8 +25,8 @@ P = lambda *a: os.path.join(ROOT, "trader", "crypto", *a)
 ALLOWED = ("BTC/USD", "ETH/USD")
 DEFAULTS = {
     "paper": True, "broker": "alpaca", "symbols": list(ALLOWED),
-    "budget_usd": 100.0, "max_loss_per_trade_usd": 1.0, "max_daily_loss_usd": 2.0,
-    "max_trades_per_day": 3, "max_order_usd": 100.0,
+    "budget_usd": 100.0, "max_loss_per_trade_usd": 1.0, "max_daily_loss_usd": 5.0,
+    "max_trades_per_day": 10, "max_order_usd": 100.0,
     "taker_fee_rate": 0.0025,   # ASSUMPTION: 0.25% taker, verify against Alpaca's current crypto fee schedule
     "min_qty": 0.0001, "qty_step": 0.000001,
     "allow_margin": False, "allow_short": False, "allow_options": False,

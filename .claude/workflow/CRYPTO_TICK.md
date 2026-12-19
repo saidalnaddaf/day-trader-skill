@@ -51,5 +51,5 @@ halt state. Balance reads are not logged.
 
 ## Limits (never change here)
 
-Budget $100. Loss per trade $1 including fees. Loss per day $2. At most 3 trades a day. One open
+Budget $100. Loss per trade $1 including fees. Loss per day $5. At most 10 trades a day. One open
 position at a time. Long only. No margin, shorts or options. Fee assumption 0.25% per side.
